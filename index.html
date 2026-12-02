@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>小小冒險家學習基地</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts 圓體字型，適合兒童閱讀 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* 溫暖繪本插畫風全域樣式 */
+    :root {
+      --bg-paper: #FFFCF6;
+      --ink-dark: #3D352E;
+      --accent-orange: #FF8C42;
+      --accent-yellow: #FFD166;
+      --accent-green: #06D6A0;
+      --accent-blue: #4EA8DE;
+      --accent-purple: #9B5DE5;
+      --accent-pink: #F15BB5;
+    }
+
+    body {
+      background-color: var(--bg-paper);
+      background-image: radial-gradient(#E8DFD1 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: var(--ink-dark);
+      font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    /* 繪本風立體按鈕 */
+    .btn-storybook {
+      border: 3px solid #3D352E;
+      box-shadow: 0 5px 0 #3D352E;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-storybook:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #3D352E;
+    }
+    .btn-storybook:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 繪本風卡片 */
+    .card-storybook {
+      background: #FFFFFF;
+      border: 3px solid #3D352E;
+      box-shadow: 0 6px 0 rgba(61, 53, 46, 0.18);
+      border-radius: 1.5rem;
+    }
+
+    /* 單字翻轉卡片 3D 動畫 */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-card-front, .flip-card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 1.5rem;
+      border: 3px solid #3D352E;
+      box-shadow: 0 6px 0 #3D352E;
+    }
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* 彈跳與搖晃動畫 */
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      70% { transform: scale(1.05); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    /* 煙火畫布 */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 頂部狀態列 -->
+  <header class="sticky top-0 z-40 bg-[#FFF8EB]/95 backdrop-blur border-b-3 border-[#3D352E] px-3 py-2.5 sm:px-6 shadow-sm" style="border-bottom: 3px solid #3D352E;">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- 左側：回首頁與冒險者等級 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="goHome()" class="btn-storybook bg-[#FFD166] hover:bg-[#FFC43D] px-3 py-2 rounded-2xl font-black text-base sm:text-lg flex items-center gap-1.5" title="回到基地首頁">
+          <span>🏰</span>
+          <span class="hidden sm:inline">冒險基地</span>
+        </button>
+        <div class="bg-white border-2 border-[#3D352E] rounded-2xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-xl">🦁</span>
+          <div class="leading-tight">
+            <div class="text-xs text-amber-700 font-bold">Lv.<span id="ui-level">1</span> 小勇士</div>
+            <div class="w-20 sm:w-28 h-2 bg-amber-100 rounded-full overflow-hidden border border-[#3D352E]/30 mt-0.5">
+              <div id="ui-exp-bar" class="h-full bg-[#06D6A0] transition-all duration-500" style="width: 20%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：金幣、音效開關、家長後台 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 金幣顯示 -->
+        <button onclick="openView('shop')" class="btn-storybook bg-[#FFF3B0] hover:bg-[#FFE66D] px-3.5 py-1.5 rounded-2xl flex items-center gap-1.5 font-black text-base sm:text-lg text-amber-900">
+          <span>🪙</span>
+          <span id="ui-coins">0</span>
+        </button>
+
+        <!-- 音效開關 -->
+        <button id="btn-sound-toggle" onclick="toggleSound()" class="btn-storybook bg-white hover:bg-gray-100 p-2 rounded-2xl text-lg" title="切換音效">
+          🔊
+        </button>
+
+        <!-- 家長後台鎖頭 -->
+        <button onclick="openParentLock()" class="btn-storybook bg-[#E2ECE9] hover:bg-[#CDE0DA] px-3 py-2 rounded-2xl text-sm font-bold flex items-center gap-1 text-slate-700">
+          <span>🔒</span>
+          <span class="hidden md:inline">家長後台</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容容器 -->
+  <main id="app-container" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+    <!-- 動態視圖將渲染於此 -->
+  </main>
+
+  <!-- 通用訊息提示框 (取代 alert) -->
+  <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div id="toast-content" class="bg-[#3D352E] text-white font-bold px-6 py-3 rounded-full shadow-xl border-2 border-[#FFD166] text-base sm:text-lg flex items-center gap-2 animate-pop">
+    </div>
+  </div>
+
+  <!-- 家長密碼鎖與後台 Modal -->
+  <div id="parent-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="card-storybook w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 bg-[#FFFCF6] relative animate-pop">
+      <button onclick="closeParentModal()" class="btn-storybook bg-rose-400 text-white w-10 h-10 rounded-full font-black text-lg absolute top-4 right-4 flex items-center justify-center">✕</button>
+      <div id="parent-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 獎勵兌換憑證 Modal -->
+  <div id="voucher-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="card-storybook w-full max-w-md p-6 bg-[#FFFDF7] text-center relative animate-pop border-4 border-[#FF8C42]">
+      <div class="text-5xl mb-2">🎟️</div>
+      <div class="inline-block bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full text-xs mb-2">官方認證兌換憑證</div>
+      <h3 id="voucher-title" class="text-2xl sm:text-3xl font-black text-[#3D352E] my-2">多看 15 分鐘電視</h3>
+      <p class="text-sm text-gray-600 mb-4">請將此畫面拿給爸爸或媽媽看，即可兌換獎勵！</p>
+      <div class="bg-amber-50 border-2 border-dashed border-amber-400 rounded-2xl p-3 mb-5 text-left text-xs sm:text-sm space-y-1">
+        <div><strong>冒險者：</strong>Lv.<span id="voucher-lv">1</span> 小勇士</div>
+        <div><strong>兌換時間：</strong><span id="voucher-time"></span></div>
+        <div><strong>憑證編號：</strong><span id="voucher-code" class="font-mono font-bold text-orange-600"></span></div>
+      </div>
+      <div class="relative inline-block mb-4">
+        <div class="border-4 border-rose-500 text-rose-500 font-black text-xl px-4 py-1 rounded-xl -rotate-6 opacity-90">
+          ★ 已蓋章核准 ★
+        </div>
+      </div>
+      <div>
+        <button onclick="closeVoucherModal()" class="btn-storybook bg-[#06D6A0] text-[#3D352E] font-black text-lg px-8 py-3 rounded-2xl w-full">
+          太棒了！收好憑證
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. 預設題庫與系統資料結構 (支援 localStorage 持久化與家長擴充)
+     *************************************************************************/
+    const DEFAULT_DATA = {
+      coins: 30,
+      exp: 0,
+      dailyCompletedDate: "",
+      streakDays: 1,
+      // 英文單字庫 (同時供應 Phonics 聽力與 單字記憶/拼字大挑戰)
+      englishWords: [
+        { word: "germ", syllables: "germ", phonicsTag: "Soft g (/dʒ/)", hint: "g 在 e 前面發 /dʒ/ 的音", zh: "細菌、病菌", sentence: "Wash your hands to keep every germ away." },
+        { word: "rice", syllables: "rice", phonicsTag: "Soft c (/s/)", hint: "c 在 e 前面發 /s/ 的音，字尾 e 不發音", zh: "米飯", sentence: "I like to eat warm white rice for dinner." },
+        { word: "stage", syllables: "stage", phonicsTag: "Soft g (/dʒ/)", hint: "g 在 e 前面發 /dʒ/ 的音", zh: "舞台", sentence: "She is singing a song on the big stage." },
+        { word: "dice", syllables: "dice", phonicsTag: "Soft c (/s/)", hint: "c 在 e 前面發 /s/ 的音", zh: "骰子", sentence: "Roll the dice and move your game piece." },
+        { word: "place", syllables: "place", phonicsTag: "Soft c (/s/)", hint: "pl 連音 + Soft c", zh: "地方、場所", sentence: "This park is a fun place to play." },
+        { word: "cake", syllables: "cake", phonicsTag: "Hard c (/k/) + 長母音 a", hint: "c 在 a 前面發 /k/ 的音", zh: "蛋糕", sentence: "We eat birthday cake with candles." },
+        { word: "goat", syllables: "goat", phonicsTag: "Hard g (/g/) + oa", hint: "g 在 o 前面發 /g/ 的音", zh: "山羊", sentence: "The white goat is eating green grass." },
+        { word: "gum", syllables: "gum", phonicsTag: "Hard g (/g/) + 短母音 u", hint: "g 在 u 前面發 /g/ 的音", zh: "口香糖", sentence: "Do not swallow the chewing gum." },
+        { word: "pencil", syllables: "pen-cil", phonicsTag: "Soft c (/s/)", hint: "c 在 i 前面發 /s/ 的音", zh: "鉛筆", sentence: "I write my name with a yellow pencil." },
+        { word: "giraffe", syllables: "gi-raffe", phonicsTag: "Soft g (/dʒ/)", hint: "g 在 i 前面發 /dʒ/ 的音", zh: "長頸鹿", sentence: "The tall giraffe has a very long neck." },
+        { word: "rocket", syllables: "rock-et", phonicsTag: "短母音 o + ck", hint: "ck 一起發 /k/ 的音", zh: "火箭", sentence: "The red rocket flies up to the moon." },
+        { word: "planet", syllables: "plan-et", phonicsTag: "pl 連音 + 短母音 a", hint: "兩個音節 plan-et", zh: "行星、星球", sentence: "Earth is a blue and green planet." }
+      ],
+      // 國語形近字與多音字題庫
+      chineseQuestions: [
+        {
+          sentence: "今天天氣真好，天空萬里無雲，是個大（　）天。",
+          options: ["晴", "睛", "請", "清"],
+          answer: "晴",
+          explanation: "「晴」是日字旁，跟太陽、天氣有關（晴天）。「睛」是目字旁（眼睛）；「請」是言字旁（請問）；「清」是水字旁（清水）。",
+          speech: "今天天氣真好，天空萬里無雲，是個大晴天。"
+        },
+        {
+          sentence: "看書的時候要保持距離，才不會傷害眼（　）。",
+          options: ["睛", "晴", "請", "情"],
+          answer: "睛",
+          explanation: "「睛」有目字旁，跟視覺器官有關，造詞：眼睛、目不轉睛。",
+          speech: "看書的時候要保持距離，才不會傷害眼睛。"
+        },
+        {
+          sentence: "媽媽在浴室放滿溫水，準備讓我舒服地（　）個熱水澡。",
+          options: ["泡", "抱", "跑", "飽"],
+          answer: "泡",
+          explanation: "「泡」是水字旁，跟水有關（泡澡、泡泡）。「抱」是手字旁（擁抱）；「跑」是足字旁（跑步）；「飽」是食字旁（吃飽）。",
+          speech: "媽媽在浴室放滿溫水，準備讓我舒服地泡個熱水澡。"
+        },
+        {
+          sentence: "運動會的大隊接力比賽，大家都在操場上用力地（　）步。",
+          options: ["跑", "泡", "抱", "飽"],
+          answer: "跑",
+          explanation: "「跑」有足字旁，是用腳做的動作，造詞：跑步、賽跑。",
+          speech: "運動會的大隊接力比賽，大家都在操場上用力地跑步。"
+        },
+        {
+          sentence: "晚餐吃了一大碗香噴噴的咖哩飯，我的肚子覺得好（　）喔！",
+          options: ["飽", "泡", "抱", "跑"],
+          answer: "飽",
+          explanation: "「飽」是食字旁，跟食物、吃東西有關，造詞：吃飽、飽滿。",
+          speech: "晚餐吃了一大碗香噴噴的咖哩飯，我的肚子覺得好飽喔！"
+        },
+        {
+          sentence: "爸爸買了一個草莓蛋糕，這是（　）妹最喜歡的口味。",
+          options: ["妹", "味", "未", "末"],
+          answer: "妹",
+          explanation: "「妹」是女字旁，指家裡的女生（妹妹）。「味」是口字旁（味道、口味）。",
+          speech: "爸爸買了一個草莓蛋糕，這是妹妹最喜歡的口味。"
+        },
+        {
+          sentence: "這朵花散發出淡淡的香（　），吸引好多蝴蝶飛過來。",
+          options: ["味", "妹", "未", "末"],
+          answer: "味",
+          explanation: "「味」是口字旁，代表氣味或味道（香味、美味）。",
+          speech: "這朵花散發出淡淡的香味，吸引好多蝴蝶飛過來。"
+        },
+        {
+          sentence: "【多音字挑戰】這顆蘋果「長」得又大又紅，請問這裡的「長」怎麼唸？",
+          options: ["ㄓㄤˇ", "ㄔㄤˊ"],
+          answer: "ㄓㄤˇ",
+          explanation: "表示生長、變大或年紀較大時，讀作「ㄓㄤˇ」（長大、校長）；表示距離或時間很多時，讀作「ㄔㄤˊ」（長短、很長）。",
+          speech: "這顆蘋果長得又大又紅，這裡的長唸作三聲長。"
+        },
+        {
+          sentence: "【多音字挑戰】我每天「都」會記得整理書包，請問這裡的「都」怎麼唸？",
+          options: ["ㄉㄡ", "ㄉㄨ"],
+          answer: "ㄉㄡ",
+          explanation: "表示全部、完全的意思時，讀作「ㄉㄡ」（大家都是）；表示大城市時，讀作「ㄉㄨ」（首都、都市）。",
+          speech: "我每天都會記得整理書包，這裡的都唸作ㄉㄡ。"
+        },
+        {
+          sentence: "【多音字挑戰】這首「樂」曲聽起來非常快樂，請問「樂曲」的「樂」怎麼唸？",
+          options: ["ㄩㄝˋ", "ㄌㄜˋ"],
+          answer: "ㄩㄝˋ",
+          explanation: "跟音樂、聲音有關時，讀作「ㄩㄝˋ」（音樂、樂器）；表示開心時，讀作「ㄌㄜˋ」（快樂、歡樂）。",
+          speech: "這首樂曲聽起來非常快樂，樂曲的樂唸作ㄩㄝˋ。"
+        }
+      ],
+      // 福利社獎勵清單
+      rewards: [
+        { id: "r1", icon: "📺", title: "多看 15 分鐘卡通", cost: 40 },
+        { id: "r2", icon: "🍛", title: "決定週末晚餐一道菜", cost: 60 },
+        { id: "r3", icon: "🎮", title: "跟爸爸對戰一局遊戲", cost: 50 },
+        { id: "r4", icon: "⭐", title: "兌換一張酷炫貼紙", cost: 25 },
+        { id: "r5", icon: "🍦", title: "週末小點心加碼券", cost: 80 }
+      ],
+      // 錯題怪獸庫: { id, type: 'math'|'phonics'|'spelling'|'chinese', prompt, answer, options, extra, streak: 0 }
+      wrongMonsters: [],
+      // 兌換歷史紀錄
+      redeemHistory: []
+    };
+
+    const STORAGE_KEY = "little_adventurer_v1";
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        const parsed = JSON.parse(raw);
+        // 確保欄位齊全
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_DATA)),
+          ...parsed
+        };
+      } catch (e) {
+        console.error("讀取存檔失敗，使用預設值", e);
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateTopBar();
+      } catch (e) {
+        console.error("儲存失敗", e);
+      }
+    }
+
+    /*************************************************************************
+     * 2. Web Audio API 合成遊戲音效 (無需外部音檔，iOS 相容)
+     *************************************************************************/
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound-toggle').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) {
+        initAudio();
+        playTone(523.25, 'sine', 0.12);
+      }
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.15, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    // 清脆答對音效 (依連擊數升調)
+    function playCorrectSound(combo = 1) {
+      const pitchShift = Math.min(combo - 1, 6) * 35;
+      playTone(523.25 + pitchShift, 'triangle', 0.14, 0);
+      playTone(659.25 + pitchShift, 'triangle', 0.22, 0.09);
+    }
+
+    // 溫和答錯提示音
+    function playWrongSound() {
+      playTone(300, 'sine', 0.18, 0);
+      playTone(240, 'sine', 0.28, 0.14);
+    }
+
+    // 寶箱開啟與過關慶祝音效
+    function playVictorySound() {
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((n, idx) => {
+        playTone(n, 'triangle', 0.22, idx * 0.11);
+      });
+    }
+
+    // 按鈕點擊音
+    function playClickSound() {
+      playTone(440, 'sine', 0.06, 0);
+    }
+
+    /*************************************************************************
+     * 3. Web Speech API 語音朗讀 (支援英文正常/慢速、中文朗讀)
+     *************************************************************************/
+    function speakText(text, lang = 'en-US', rate = 0.95) {
+      if (!('speechSynthesis' in window)) {
+        showToast("瀏覽器不支援語音朗讀喔！");
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        utter.rate = rate;
+        utter.pitch = 1.05;
+        // 嘗試挑選較自然的語音
+        const voices = window.speechSynthesis.getVoices();
+        if (voices.length > 0) {
+          const preferred = voices.find(v => v.lang.includes(lang) && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Mei-Jia')));
+          if (preferred) utter.voice = preferred;
+        }
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        console.error("語音播放錯誤", e);
+      }
+    }
+
+    // 預載語音清單 (Safari 需要觸發)
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+    }
+
+    /*************************************************************************
+     * 4. 煙火慶祝動畫 (Canvas Confetti)
+     *************************************************************************/
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#FF8C42', '#FFD166', '#06D6A0', '#4EA8DE', '#9B5DE5', '#F15BB5'];
+      const particles = [];
+      for (let i = 0; i < 90; i++) {
+        particles.push({
+          x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 16,
+          vy: (Math.random() - 0.8) * 18,
+          size: Math.random() * 10 + 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12
+        });
+      }
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.45; // 重力
+          p.rotation += p.vRot;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 95) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animate();
+    }
+
+    /*************************************************************************
+     * 5. 經驗值、等級、金幣與提示框管理
+     *************************************************************************/
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function updateTopBar() {
+      const level = Math.floor(appState.exp / 100) + 1;
+      const expInLevel = appState.exp % 100;
+      document.getElementById('ui-level').textContent = level;
+      document.getElementById('ui-exp-bar').style.width = `${expInLevel}%`;
+      document.getElementById('ui-coins').textContent = appState.coins;
+    }
+
+    function addRewards(coins, exp) {
+      appState.coins += coins;
+      appState.exp += exp;
+      saveState();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const content = document.getElementById('toast-content');
+      content.innerHTML = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2400);
+    }
+
+    // 記錄錯題怪獸
+    function recordWrongMonster(monsterObj) {
+      const exists = appState.wrongMonsters.find(m => m.id === monsterObj.id);
+      if (exists) {
+        exists.streak = 0; // 再次答錯則淨化進度歸零
+      } else {
+        appState.wrongMonsters.push({
+          ...monsterObj,
+          streak: 0
+        });
+      }
+      saveState();
+    }
+
+    /*************************************************************************
+     * 6. 視圖路由與首頁地圖渲染
+     *************************************************************************/
+    let currentView = 'home';
+
+    function goHome() {
+      playClickSound();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      openView('home');
+    }
+
+    function openView(viewName) {
+      currentView = viewName;
+      const container = document.getElementById('app-container');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      switch (viewName) {
+        case 'home':
+          renderHome(container);
+          break;
+        case 'daily':
+          startDailyQuest();
+          break;
+        case 'math':
+          renderMathSetup(container);
+          break;
+        case 'phonics':
+          startPhonicsGame(false);
+          break;
+        case 'vocab':
+          renderVocabHub(container);
+          break;
+        case 'chinese':
+          startChineseGame(false);
+          break;
+        case 'monsters':
+          renderMonsterDex(container);
+          break;
+        case 'shop':
+          renderRewardShop(container);
+          break;
+      }
+    }
+
+    function renderHome(container) {
+      const isDailyDone = appState.dailyCompletedDate === getTodayStr();
+      const monsterCount = appState.wrongMonsters.length;
+
+      container.innerHTML = `
+        <div class="animate-pop space-y-6">
+          <!-- 歡迎橫幅與今日綜合任務 -->
+          <div class="card-storybook p-5 sm:p-7 bg-gradient-to-br from-[#FFF4D2] via-[#FFE8B3] to-[#FFD6A5] relative overflow-hidden">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 relative z-10">
+              <div class="text-center md:text-left space-y-2">
+                <div class="inline-flex items-center gap-1.5 bg-white/90 border-2 border-[#3D352E] px-3 py-1 rounded-full text-xs sm:text-sm font-black text-amber-800">
+                  <span>🗺️</span> <span>今日冒險地圖 • 準備出發！</span>
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-black text-[#3D352E] tracking-tight">
+                  嗨！小小冒險家 👋
+                </h1>
+                <p class="text-sm sm:text-base font-bold text-[#5C4F42]">
+                  完成「今日綜合冒險」四大關卡，就能打開黃金寶箱獲得雙倍金幣！
+                </p>
+              </div>
+
+              <div class="w-full md:w-auto flex flex-col items-center">
+                <button onclick="openView('daily')" class="btn-storybook w-full md:w-auto ${isDailyDone ? 'bg-[#06D6A0]' : 'bg-[#FF8C42] text-white'} hover:brightness-105 px-6 py-4 rounded-3xl font-black text-lg sm:text-xl flex items-center justify-center gap-3">
+                  <span class="text-3xl animate-float">${isDailyDone ? '👑' : '⚔️'}</span>
+                  <div class="text-left">
+                    <div>${isDailyDone ? '今日任務已完成！(再玩一次)' : '開始今日綜合冒險'}</div>
+                    <div class="text-xs font-bold opacity-90">數學3題 ➔ 聽力3題 ➔ 單字3題 ➔ 國語3題</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 五大獨立挑戰關卡網格 -->
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black mb-4 flex items-center gap-2">
+              <span>🧭</span> <span>自由探索關卡</span>
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              
+              <!-- 關卡 1：數學 -->
+              <button onclick="openView('math')" class="btn-storybook bg-[#E0F4FF] hover:bg-[#CCE9FF] p-5 rounded-3xl text-left flex flex-col justify-between h-full">
+                <div class="flex items-start justify-between mb-3">
+                  <span class="text-4xl bg-white p-2.5 rounded-2xl border-2 border-[#3D352E]">🦖</span>
+                  <span class="bg-[#4EA8DE] text-white text-xs font-black px-3 py-1 rounded-full border border-[#3D352E]">數學道館</span>
+                </div>
+                <div>
+                  <h3 class="text-xl font-black text-[#3D352E]">九九乘法怪獸道館</h3>
+                  <p class="text-sm font-bold text-slate-600 mt-1">指定 2~9 乘法表或綜合挑戰，累積超強 Combo 連擊！</p>
+                </div>
+              </button>
+
+              <!-- 關卡 2：英文聽力 -->
+              <button onclick="openView('phonics')" class="btn-storybook bg-[#F3E8FF] hover:bg-[#E7D4FF] p-5 rounded-3xl text-left flex flex-col justify-between h-full">
+                <div class="flex items-start justify-between mb-3">
+                  <span class="text-4xl bg-white p-2.5 rounded-2xl border-2 border-[#3D352E]">🎧</span>
+                  <span class="bg-[#9B5DE5] text-white text-xs font-black px-3 py-1 rounded-full border border-[#3D352E]">英文聽力</span>
+                </div>
+                <div>
+                  <h3 class="text-xl font-black text-[#3D352E]">Phonics 發音尋寶</h3>
+                  <p class="text-sm font-bold text-slate-600 mt-1">聽喇叭分辨 Soft c / Soft g 與自然發音，支持慢速播放。</p>
+                </div>
+              </button>
+
+              <!-- 關卡 3：背英文單字 -->
+              <button onclick="openView('vocab')" class="btn-storybook bg-[#DCFCE7] hover:bg-[#C6F6D5] p-5 rounded-3xl text-left flex flex-col justify-between h-full">
+                <div class="flex items-start justify-between mb-3">
+                  <span class="text-4xl bg-white p-2.5 rounded-2xl border-2 border-[#3D352E]">🔤</span>
+                  <span class="bg-[#06D6A0] text-[#3D352E] text-xs font-black px-3 py-1 rounded-full border border-[#3D352E]">單字記憶</span>
+                </div>
+                <div>
+                  <h3 class="text-xl font-black text-[#3D352E]">單字卡與拼字積木</h3>
+                  <p class="text-sm font-bold text-slate-600 mt-1">先翻單字卡聽發音記憶，再挑戰拼字積木大考驗！</p>
+                </div>
+              </button>
+
+              <!-- 關卡 4：國語 -->
+              <button onclick="openView('chinese')" class="btn-storybook bg-[#FFE4E6] hover:bg-[#FECDD3] p-5 rounded-3xl text-left flex flex-col justify-between h-full">
+                <div class="flex items-start justify-between mb-3">
+                  <span class="text-4xl bg-white p-2.5 rounded-2xl border-2 border-[#3D352E]">🏮</span>
+                  <span class="bg-[#F15BB5] text-white text-xs font-black px-3 py-1 rounded-full border border-[#3D352E]">國語特攻</span>
+                </div>
+                <div>
+                  <h3 class="text-xl font-black text-[#3D352E]">形近字與多音字特攻隊</h3>
+                  <p class="text-sm font-bold text-slate-600 mt-1">破解晴/睛/請/清大魔王，答對自動朗讀造詞解析！</p>
+                </div>
+              </button>
+
+              <!-- 關卡 5：錯題怪獸圖鑑 -->
+              <button onclick="openView('monsters')" class="btn-storybook bg-[#FEF3C7] hover:bg-[#FDE68A] p-5 rounded-3xl text-left flex flex-col justify-between h-full relative">
+                ${monsterCount > 0 ? `<span class="absolute -top-3 -right-2 bg-rose-500 text-white font-black text-xs px-3 py-1 rounded-full border-2 border-[#3D352E] animate-bounce">有 ${monsterCount} 隻怪獸！</span>` : ''}
+                <div class="flex items-start justify-between mb-3">
+                  <span class="text-4xl bg-white p-2.5 rounded-2xl border-2 border-[#3D352E]">👾</span>
+                  <span class="bg-[#FF8C42] text-white text-xs font-black px-3 py-1 rounded-full border border-[#3D352E]">複習圖鑑</span>
+                </div>
+                <div>
+                  <h3 class="text-xl font-black text-[#3D352E]">錯題怪獸圖鑑</h3>
+                  <p class="text-sm font-bold text-slate-600 mt-1">把答錯的題目抓進怪獸球，連續答對 2 次就能淨化牠！</p>
+                </div>
+              </button>
+
+              <!-- 關卡 6：金幣福利社 -->
+              <button onclick="openView('shop')" class="btn-storybook bg-[#FFF3B0] hover:bg-[#FFE66D] p-5 rounded-3xl text-left flex flex-col justify-between h-full">
+                <div class="flex items-start justify-between mb-3">
+                  <span class="text-4xl bg-white p-2.5 rounded-2xl border-2 border-[#3D352E]">🎁</span>
+                  <span class="bg-[#FFD166] text-[#3D352E] text-xs font-black px-3 py-1 rounded-full border border-[#3D352E]">兌換獎勵</span>
+                </div>
+                <div>
+                  <h3 class="text-xl font-black text-[#3D352E]">金幣福利社</h3>
+                  <p class="text-sm font-bold text-slate-600 mt-1">用賺來的金幣兌換看卡通、選晚餐菜色等現實獎勵券！</p>
+                </div>
+              </button>
+
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 7. 模組一：今日綜合冒險 (Daily Quest: 數學3 -> 聽力3 -> 拼字3 -> 國語3)
+     *************************************************************************/
+    let dailyState = null;
+
+    function startDailyQuest() {
+      playClickSound();
+      // 產生 12 題綜合關卡
+      const mathQs = generateMathQuestions('all', 3);
+      const phonicsQs = generatePhonicsQuestions(3);
+      const spellingQs = generateSpellingQuestions(3);
+      const chineseQs = generateChineseQuestions(3);
+
+      dailyState = {
+        steps: [
+          ...mathQs.map(q => ({ stage: '第一關：數學乘法', icon: '🦖', type: 'math', data: q })),
+          ...phonicsQs.map(q => ({ stage: '第二關：英文聽力', icon: '🎧', type: 'phonics', data: q })),
+          ...spellingQs.map(q => ({ stage: '第三關：單字拼圖', icon: '🔤', type: 'spelling', data: q })),
+          ...chineseQs.map(q => ({ stage: '第四關：國語特攻', icon: '🏮', type: 'chinese', data: q }))
+        ],
+        currentIndex: 0,
+        score: 0
+      };
+      renderDailyStep();
+    }
+
+    function renderDailyStep() {
+      const container = document.getElementById('app-container');
+      if (dailyState.currentIndex >= dailyState.steps.length) {
+        // 全部通關！
+        const today = getTodayStr();
+        const isFirstToday = appState.dailyCompletedDate !== today;
+        const bonusCoins = isFirstToday ? 40 : 20;
+        appState.dailyCompletedDate = today;
+        addRewards(bonusCoins, 60);
+        playVictorySound();
+        launchConfetti();
+
+        container.innerHTML = `
+          <div class="card-storybook p-8 text-center max-w-xl mx-auto bg-gradient-to-b from-[#FFF9DB] to-white animate-pop space-y-5">
+            <div class="text-7xl animate-bounce">🏆</div>
+            <h2 class="text-3xl sm:text-4xl font-black text-[#3D352E]">今日綜合冒險大成功！</h2>
+            <p class="text-lg font-bold text-slate-600">
+              太厲害了！你完成了全部 12 道綜合挑戰，答對了 <span class="text-emerald-600 font-black text-2xl">${dailyState.score}</span> 題！
+            </p>
+            <div class="bg-amber-100 border-2 border-[#3D352E] rounded-2xl p-4 inline-block">
+              <div class="text-sm font-bold text-amber-800">${isFirstToday ? '🌟 今日首勝雙倍寶箱獎勵' : '✨ 再次挑戰獎勵'}</div>
+              <div class="text-3xl font-black text-amber-600 mt-1">+${bonusCoins} 🪙 金幣 & +60 EXP</div>
+            </div>
+            <div class="pt-4 flex flex-col sm:flex-row gap-3 justify-center">
+              <button onclick="openView('shop')" class="btn-storybook bg-[#FFD166] px-6 py-3 rounded-2xl font-black text-lg">
+                🎁 去福利社逛逛
+              </button>
+              <button onclick="goHome()" class="btn-storybook bg-[#06D6A0] px-6 py-3 rounded-2xl font-black text-lg">
+                🏰 回到冒險基地
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const step = dailyState.steps[dailyState.currentIndex];
+      const progressPct = Math.round((dailyState.currentIndex / dailyState.steps.length) * 100);
+
+      // 頂部進度條外框
+      const headerHtml = `
+        <div class="max-w-2xl mx-auto mb-5">
+          <div class="flex items-center justify-between text-sm font-black mb-1.5">
+            <span class="bg-amber-200 border border-[#3D352E] px-3 py-0.5 rounded-full">${step.icon} ${step.stage}</span>
+            <span>總進度：${dailyState.currentIndex + 1} / ${dailyState.steps.length}</span>
+          </div>
+          <div class="w-full h-4 bg-white border-2 border-[#3D352E] rounded-full overflow-hidden">
+            <div class="h-full bg-[#FF8C42] transition-all duration-300" style="width: ${progressPct}%"></div>
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = headerHtml + `<div id="daily-stage-box"></div>`;
+      const stageBox = document.getElementById('daily-stage-box');
+
+      const onStepComplete = (isCorrect) => {
+        if (isCorrect) dailyState.score++;
+        dailyState.currentIndex++;
+        renderDailyStep();
+      };
+
+      if (step.type === 'math') {
+        renderSingleMathCard(stageBox, step.data, 1, onStepComplete);
+      } else if (step.type === 'phonics') {
+        renderSinglePhonicsCard(stageBox, step.data, onStepComplete);
+      } else if (step.type === 'spelling') {
+        renderSingleSpellingCard(stageBox, step.data, onStepComplete);
+      } else if (step.type === 'chinese') {
+        renderSingleChineseCard(stageBox, step.data, onStepComplete);
+      }
+    }
+
+    /*************************************************************************
+     * 8. 模組二：數學九九乘法怪獸道館
+     *************************************************************************/
+    let mathSession = null;
+
+    function renderMathSetup(container) {
+      playClickSound();
+      let buttonsHtml = '';
+      for (let i = 2; i <= 9; i++) {
+        buttonsHtml += `
+          <button onclick="startMathGame(${i})" class="btn-storybook bg-[#E0F4FF] hover:bg-[#BAE6FD] py-4 rounded-2xl font-black text-2xl text-[#3D352E]">
+            ${i} 的乘法
+          </button>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto card-storybook p-6 sm:p-8 animate-pop">
+          <div class="text-center mb-6">
+            <div class="text-5xl mb-2">🦖</div>
+            <h2 class="text-2xl sm:text-3xl font-black">九九乘法怪獸道館</h2>
+            <p class="text-slate-600 font-bold mt-1">選擇今天要挑戰的乘法數字，每回合 8 題！</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+            ${buttonsHtml}
+          </div>
+
+          <button onclick="startMathGame('all')" class="btn-storybook w-full bg-[#FF8C42] text-white py-4 rounded-2xl font-black text-xl flex items-center justify-center gap-2">
+            <span>🔥</span> <span>2 ~ 9 全部大綜合挑戰！</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function generateMathQuestions(table, count) {
+      const qs = [];
+      const used = new Set();
+      while (qs.length < count) {
+        const a = table === 'all' ? Math.floor(Math.random() * 8) + 2 : table;
+        const b = Math.floor(Math.random() * 9) + 1;
+        const key = `${a}x${b}`;
+        if (used.has(key) && used.size < 9) continue;
+        used.add(key);
+
+        const ans = a * b;
+        const opts = new Set([ans]);
+        while (opts.size < 4) {
+          const offset = (Math.floor(Math.random() * 5) + 1) * (Math.random() > 0.5 ? 1 : -1);
+          const fake = ans + offset;
+          if (fake > 0 && fake !== ans) opts.add(fake);
+        }
+        qs.push({
+          id: `math_${a}_${b}`,
+          a, b,
+          prompt: `${a} × ${b} = ?`,
+          answer: String(ans),
+          options: Array.from(opts).sort(() => Math.random() - 0.5).map(String)
+        });
+      }
+      return qs;
+    }
+
+    function startMathGame(table) {
+      playClickSound();
+      mathSession = {
+        table,
+        questions: generateMathQuestions(table, 8),
+        index: 0,
+        combo: 0,
+        maxCombo: 0,
+        correctCount: 0
+      };
+      renderMathPlay();
+    }
+
+    function renderMathPlay() {
+      const container = document.getElementById('app-container');
+      if (mathSession.index >= mathSession.questions.length) {
+        const earned = mathSession.correctCount * 3 + mathSession.maxCombo;
+        addRewards(earned, mathSession.correctCount * 5);
+        playVictorySound();
+        launchConfetti();
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto card-storybook p-8 text-center animate-pop space-y-4">
+            <div class="text-6xl">🎉</div>
+            <h2 class="text-3xl font-black">乘法道館挑戰完成！</h2>
+            <p class="font-bold text-lg text-slate-600">
+              答對 <span class="text-emerald-600 font-black">${mathSession.correctCount}</span> / ${mathSession.questions.length} 題 • 最高連擊 <span class="text-orange-500 font-black">${mathSession.maxCombo} Combo</span>
+            </p>
+            <div class="bg-amber-100 border-2 border-[#3D352E] rounded-2xl p-3 font-black text-2xl text-amber-700">
+              獲得 +${earned} 🪙 金幣
+            </div>
+            <div class="flex gap-3 justify-center pt-3">
+              <button onclick="renderMathSetup(document.getElementById('app-container'))" class="btn-storybook bg-[#4EA8DE] text-white px-5 py-3 rounded-2xl font-black">再玩一局</button>
+              <button onclick="goHome()" class="btn-storybook bg-[#FFD166] px-5 py-3 rounded-2xl font-black">回基地</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const q = mathSession.questions[mathSession.index];
+      container.innerHTML = `
+        <div class="max-w-xl mx-auto mb-3 flex items-center justify-between font-black">
+          <span class="bg-white border-2 border-[#3D352E] px-3 py-1 rounded-full text-sm">第 ${mathSession.index + 1} / ${mathSession.questions.length} 題</span>
+          ${mathSession.combo > 1 ? `<span class="bg-orange-500 text-white border-2 border-[#3D352E] px-3 py-1 rounded-full text-sm animate-bounce">🔥 ${mathSession.combo} 連擊！</span>` : ''}
+        </div>
+        <div id="math-card-slot"></div>
+      `;
+
+      renderSingleMathCard(document.getElementById('math-card-slot'), q, mathSession.combo + 1, (isCorrect) => {
+        if (isCorrect) {
+          mathSession.combo++;
+          mathSession.maxCombo = Math.max(mathSession.maxCombo, mathSession.combo);
+          mathSession.correctCount++;
+          addRewards(2, 4);
+        } else {
+          mathSession.combo = 0;
+        }
+        mathSession.index++;
+        renderMathPlay();
+      });
+    }
+
+    function renderSingleMathCard(targetEl, q, nextCombo, onDone) {
+      targetEl.innerHTML = `
+        <div id="math-box" class="max-w-xl mx-auto card-storybook p-6 sm:p-8 text-center animate-pop">
+          <div class="text-sm font-bold text-sky-700 mb-2">算算看，答案是多少？</div>
+          <div class="bg-[#F0F9FF] border-3 border-[#3D352E] rounded-3xl py-8 px-4 mb-6" style="border: 3px solid #3D352E;">
+            <div class="text-5xl sm:text-6xl font-black tracking-wider text-[#3D352E]">${q.prompt}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            ${q.options.map(opt => `
+              <button onclick="handleMathAnswer(this, '${opt}', '${q.answer}')" class="math-opt-btn btn-storybook bg-white hover:bg-amber-50 py-5 rounded-2xl font-black text-3xl text-[#3D352E]">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="math-feedback" class="mt-5 font-black text-lg min-h-[28px]"></div>
+        </div>
+      `;
+
+      window.handleMathAnswer = (btn, chosen, correct) => {
+        const allBtns = targetEl.querySelectorAll('.math-opt-btn');
+        allBtns.forEach(b => b.disabled = true);
+        const fb = document.getElementById('math-feedback');
+
+        if (chosen === correct) {
+          btn.classList.remove('bg-white');
+          btn.classList.add('bg-[#06D6A0]', 'text-white');
+          playCorrectSound(nextCombo);
+          fb.innerHTML = `<span class="text-emerald-600">⭕ 太棒了！答對囉！</span>`;
+          setTimeout(() => onDone(true), 750);
+        } else {
+          btn.classList.remove('bg-white');
+          btn.classList.add('bg-rose-400', 'text-white');
+          document.getElementById('math-box').classList.add('animate-shake');
+          playWrongSound();
+          // 高亮正確答案
+          allBtns.forEach(b => {
+            if (b.textContent.trim() === correct) {
+              b.classList.remove('bg-white');
+              b.classList.add('bg-[#06D6A0]', 'text-white');
+            }
+          });
+          fb.innerHTML = `<span class="text-rose-600">💡 正確答案是 ${correct}，已收進錯題怪獸球！</span>`;
+          recordWrongMonster({
+            id: q.id,
+            type: 'math',
+            label: '數學乘法',
+            prompt: q.prompt,
+            answer: q.answer,
+            options: q.options
+          });
+          setTimeout(() => onDone(false), 1500);
+        }
+      };
+    }
+
+    /*************************************************************************
+     * 9. 模組三：英文 Phonics 自然發音聽力
+     *************************************************************************/
+    function generatePhonicsQuestions(count) {
+      const words = [...appState.englishWords].sort(() => Math.random() - 0.5);
+      const selected = words.slice(0, Math.min(count, words.length));
+      return selected.map(item => {
+        const distractors = appState.englishWords
+          .filter(w => w.word !== item.word)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3)
+          .map(w => w.word);
+        const options = [item.word, ...distractors].sort(() => Math.random() - 0.5);
+        return {
+          id: `phonics_${item.word}`,
+          wordObj: item,
+          prompt: `聽聽看，這是哪一個單字？ (${item.phonicsTag})`,
+          answer: item.word,
+          options
+        };
+      });
+    }
+
+    let phonicsSession = null;
+
+    function startPhonicsGame() {
+      playClickSound();
+      phonicsSession = {
+        questions: generatePhonicsQuestions(6),
+        index: 0,
+        correctCount: 0
+      };
+      renderPhonicsPlay();
+    }
+
+    function renderPhonicsPlay() {
+      const container = document.getElementById('app-container');
+      if (phonicsSession.index >= phonicsSession.questions.length) {
+        const earned = phonicsSession.correctCount * 4;
+        addRewards(earned, phonicsSession.correctCount * 5);
+        playVictorySound();
+        launchConfetti();
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto card-storybook p-8 text-center animate-pop space-y-4">
+            <div class="text-6xl">🎧</div>
+            <h2 class="text-3xl font-black">Phonics 聽力尋寶完成！</h2>
+            <p class="font-bold text-lg text-slate-600">
+              答對了 <span class="text-purple-600 font-black">${phonicsSession.correctCount}</span> / ${phonicsSession.questions.length} 題！
+            </p>
+            <div class="bg-amber-100 border-2 border-[#3D352E] rounded-2xl p-3 font-black text-2xl text-amber-700">
+              獲得 +${earned} 🪙 金幣
+            </div>
+            <div class="flex gap-3 justify-center pt-3">
+              <button onclick="startPhonicsGame()" class="btn-storybook bg-[#9B5DE5] text-white px-5 py-3 rounded-2xl font-black">再聽一輪</button>
+              <button onclick="goHome()" class="btn-storybook bg-[#FFD166] px-5 py-3 rounded-2xl font-black">回基地</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const q = phonicsSession.questions[phonicsSession.index];
+      container.innerHTML = `
+        <div class="max-w-xl mx-auto mb-3 flex justify-between font-black">
+          <span class="bg-purple-100 border-2 border-[#3D352E] px-3 py-1 rounded-full text-sm">🎧 Phonics 聽力第 ${phonicsSession.index + 1} / ${phonicsSession.questions.length} 題</span>
+        </div>
+        <div id="phonics-card-slot"></div>
+      `;
+
+      renderSinglePhonicsCard(document.getElementById('phonics-card-slot'), q, (isCorrect) => {
+        if (isCorrect) {
+          phonicsSession.correctCount++;
+          addRewards(3, 5);
+        }
+        phonicsSession.index++;
+        renderPhonicsPlay();
+      });
+    }
+
+    function renderSinglePhonicsCard(targetEl, q, onDone) {
+      targetEl.innerHTML = `
+        <div id="phonics-box" class="max-w-xl mx-auto card-storybook p-6 sm:p-8 text-center animate-pop">
+          <div class="inline-block bg-purple-100 text-purple-800 font-black text-xs sm:text-sm px-3 py-1 rounded-full border border-purple-300 mb-3">
+            發音線索：${q.wordObj.phonicsTag}
+          </div>
+          <h3 class="text-xl sm:text-2xl font-black mb-5">點擊喇叭聽發音，選出正確的單字！</h3>
+
+          <!-- 大小語速雙喇叭按鈕 -->
+          <div class="flex justify-center gap-4 mb-6">
+            <button onclick="speakText('${q.answer}', 'en-US', 0.9)" class="btn-storybook bg-[#9B5DE5] text-white px-6 py-4 rounded-3xl font-black text-lg flex items-center gap-2">
+              <span class="text-2xl">🔊</span> <span>正常念一次</span>
+            </button>
+            <button onclick="speakText('${q.answer}', 'en-US', 0.55)" class="btn-storybook bg-[#4EA8DE] text-white px-5 py-4 rounded-3xl font-black text-lg flex items-center gap-2">
+              <span class="text-2xl">🐢</span> <span>烏龜慢速</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            ${q.options.map(opt => `
+              <button onclick="handlePhonicsAnswer(this, '${opt}', '${q.answer}')" class="phonics-opt-btn btn-storybook bg-white hover:bg-purple-50 py-4 rounded-2xl font-black text-2xl tracking-wide text-[#3D352E]">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="phonics-feedback" class="mt-5 font-bold text-base min-h-[32px]"></div>
+        </div>
+      `;
+
+      // 自動播放一次單字發音
+      setTimeout(() => speakText(q.answer, 'en-US', 0.9), 250);
+
+      window.handlePhonicsAnswer = (btn, chosen, correct) => {
+        const allBtns = targetEl.querySelectorAll('.phonics-opt-btn');
+        allBtns.forEach(b => b.disabled = true);
+        const fb = document.getElementById('phonics-feedback');
+
+        if (chosen === correct) {
+          btn.classList.remove('bg-white');
+          btn.classList.add('bg-[#06D6A0]', 'text-white');
+          playCorrectSound(2);
+          fb.innerHTML = `<span class="text-emerald-600 font-black">⭕ 答對了！<b>${q.wordObj.word}</b> 的意思是「${q.wordObj.zh}」</span>`;
+          setTimeout(() => onDone(true), 1200);
+        } else {
+          btn.classList.remove('bg-white');
+          btn.classList.add('bg-rose-400', 'text-white');
+          document.getElementById('phonics-box').classList.add('animate-shake');
+          playWrongSound();
+          allBtns.forEach(b => {
+            if (b.textContent.trim() === correct) {
+              b.classList.remove('bg-white');
+              b.classList.add('bg-[#06D6A0]', 'text-white');
+            }
+          });
+          fb.innerHTML = `<span class="text-rose-600 font-black">💡 正確是 <b>${correct}</b>（${q.wordObj.zh}），已收進錯題怪獸球！</span>`;
+          recordWrongMonster({
+            id: q.id,
+            type: 'phonics',
+            label: '英文聽力',
+            prompt: `聽音辨字：${q.wordObj.zh} (${q.wordObj.phonicsTag})`,
+            answer: q.answer,
+            options: q.options,
+            speechWord: q.answer
+          });
+          setTimeout(() => onDone(false), 1800);
+        }
+      };
+    }
+
+    /*************************************************************************
+     * 10. 模組四：背英文單字 (翻翻單字卡 + 聽音拼字積木)
+     *************************************************************************/
+    let flashcardIndex = 0;
+    let isCardFlipped = false;
+
+    function renderVocabHub(container) {
+      playClickSound();
+      flashcardIndex = 0;
+      isCardFlipped = false;
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-5 animate-pop">
+          <!-- 模式切換分頁 -->
+          <div class="flex bg-white p-1.5 rounded-2xl border-3 border-[#3D352E]" style="border: 3px solid #3D352E;">
+            <button id="tab-flashcard" onclick="switchVocabTab('flashcard')" class="flex-1 py-3 rounded-xl font-black text-base sm:text-lg bg-[#06D6A0] text-[#3D352E] transition">
+              📇 第一步：翻翻單字卡
+            </button>
+            <button id="tab-spelling" onclick="switchVocabTab('spelling')" class="flex-1 py-3 rounded-xl font-black text-base sm:text-lg text-slate-600 hover:bg-gray-100 transition">
+              🧱 第二步：聽音拼字積木
+            </button>
+          </div>
+
+          <div id="vocab-stage"></div>
+        </div>
+      `;
+      renderFlashcardMode();
+    }
+
+    function switchVocabTab(mode) {
+      playClickSound();
+      const tabF = document.getElementById('tab-flashcard');
+      const tabS = document.getElementById('tab-spelling');
+      if (mode === 'flashcard') {
+        tabF.className = "flex-1 py-3 rounded-xl font-black text-base sm:text-lg bg-[#06D6A0] text-[#3D352E] transition";
+        tabS.className = "flex-1 py-3 rounded-xl font-black text-base sm:text-lg text-slate-600 hover:bg-gray-100 transition";
+        renderFlashcardMode();
+      } else {
+        tabS.className = "flex-1 py-3 rounded-xl font-black text-base sm:text-lg bg-[#FF8C42] text-white transition";
+        tabF.className = "flex-1 py-3 rounded-xl font-black text-base sm:text-lg text-slate-600 hover:bg-gray-100 transition";
+        startSpellingGame();
+      }
+    }
+
+    function renderFlashcardMode() {
+      const stage = document.getElementById('vocab-stage');
+      const list = appState.englishWords;
+      const item = list[flashcardIndex % list.length];
+      isCardFlipped = false;
+
+      stage.innerHTML = `
+        <div class="text-center space-y-5">
+          <div class="text-sm font-black text-slate-600">
+            單字卡 ${ (flashcardIndex % list.length) + 1 } / ${ list.length } （點擊卡片翻面看中文與例句）
+          </div>
+
+          <!-- 3D 翻轉卡片 -->
+          <div onclick="flipVocabCard()" class="perspective-1000 w-full h-72 sm:h-80 cursor-pointer mx-auto max-w-md">
+            <div id="vocab-flip-inner" class="flip-card-inner">
+              <!-- 正面：英文與音節 -->
+              <div class="flip-card-front bg-white p-6 flex flex-col items-center justify-center">
+                <span class="bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1 rounded-full mb-3">${item.phonicsTag}</span>
+                <div class="text-5xl sm:text-6xl font-black text-[#3D352E] tracking-wide mb-2">${item.word}</div>
+                <div class="text-lg font-bold text-amber-600 mb-4">音節拆解：${item.syllables}</div>
+                <button onclick="event.stopPropagation(); speakText('${item.word}', 'en-US', 0.85)" class="btn-storybook bg-[#FFD166] px-5 py-2.5 rounded-2xl font-black text-base flex items-center gap-2">
+                  <span>🔊</span> <span>聽發音</span>
+                </button>
+                <div class="text-xs text-gray-400 font-bold mt-4">👆 點卡片翻看中文意思</div>
+              </div>
+
+              <!-- 背面：中文與例句 -->
+              <div class="flip-card-back bg-[#FFF8E7] p-6 flex flex-col items-center justify-center">
+                <div class="text-3xl sm:text-4xl font-black text-orange-600 mb-3">${item.zh}</div>
+                <div class="text-sm font-bold text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-amber-300 mb-4">
+                  💡 ${item.hint}
+                </div>
+                <p class="text-base sm:text-lg font-bold text-[#3D352E] mb-3 px-2">
+                  "${item.sentence}"
+                </p>
+                <button onclick="event.stopPropagation(); speakText(\`${item.sentence}\`, 'en-US', 0.85)" class="btn-storybook bg-[#4EA8DE] text-white px-4 py-2 rounded-2xl font-black text-sm flex items-center gap-1.5">
+                  <span>🗣️</span> <span>朗讀例句</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 上一張 / 下一張控制 -->
+          <div class="flex justify-center gap-4 pt-2">
+            <button onclick="prevFlashcard()" class="btn-storybook bg-white px-6 py-3 rounded-2xl font-black text-lg">
+              ⬅️ 上一個
+            </button>
+            <button onclick="nextFlashcard()" class="btn-storybook bg-[#06D6A0] px-6 py-3 rounded-2xl font-black text-lg">
+              記住了！下一個 ➡️
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function flipVocabCard() {
+      playClickSound();
+      isCardFlipped = !isCardFlipped;
+      const inner = document.getElementById('vocab-flip-inner');
+      if (inner) inner.classList.toggle('is-flipped', isCardFlipped);
+    }
+
+    function prevFlashcard() {
+      playClickSound();
+      flashcardIndex = (flashcardIndex - 1 + appState.englishWords.length) % appState.englishWords.length;
+      renderFlashcardMode();
+    }
+
+    function nextFlashcard() {
+      playClickSound();
+      flashcardIndex = (flashcardIndex + 1) % appState.englishWords.length;
+      renderFlashcardMode();
+    }
+
+    // 聽音拼字積木遊戲
+    function generateSpellingQuestions(count) {
+      const words = [...appState.englishWords].sort(() => Math.random() - 0.5);
+      return words.slice(0, Math.min(count, words.length)).map(item => ({
+        id: `spell_${item.word}`,
+        wordObj: item,
+        answer: item.word.toLowerCase()
+      }));
+    }
+
+    let spellingSession = null;
+
+    function startSpellingGame() {
+      spellingSession = {
+        questions: generateSpellingQuestions(5),
+        index: 0,
+        correctCount: 0
+      };
+      renderSpellingPlay();
+    }
+
+    function renderSpellingPlay() {
+      const stage = document.getElementById('vocab-stage');
+      if (spellingSession.index >= spellingSession.questions.length) {
+        const earned = spellingSession.correctCount * 5;
+        addRewards(earned, spellingSession.correctCount * 6);
+        playVictorySound();
+        launchConfetti();
+        stage.innerHTML = `
+          <div class="card-storybook p-8 text-center animate-pop space-y-4">
+            <div class="text-6xl">🧱</div>
+            <h2 class="text-3xl font-black">拼字積木大挑戰完成！</h2>
+            <p class="font-bold text-lg text-slate-600">
+              成功拼出 <span class="text-orange-600 font-black">${spellingSession.correctCount}</span> / ${spellingSession.questions.length} 個單字！
+            </p>
+            <div class="bg-amber-100 border-2 border-[#3D352E] rounded-2xl p-3 font-black text-2xl text-amber-700">
+              獲得 +${earned} 🪙 金幣
+            </div>
+            <div class="flex gap-3 justify-center pt-3">
+              <button onclick="startSpellingGame()" class="btn-storybook bg-[#FF8C42] text-white px-5 py-3 rounded-2xl font-black">再拼一輪</button>
+              <button onclick="goHome()" class="btn-storybook bg-[#FFD166] px-5 py-3 rounded-2xl font-black">回基地</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const q = spellingSession.questions[spellingSession.index];
+      stage.innerHTML = `
+        <div class="mb-2 text-right font-black text-sm">
+          拼字進度：${spellingSession.index + 1} / ${spellingSession.questions.length}
+        </div>
+        <div id="spelling-card-slot"></div>
+      `;
+
+      renderSingleSpellingCard(document.getElementById('spelling-card-slot'), q, (isCorrect) => {
+        if (isCorrect) {
+          spellingSession.correctCount++;
+          addRewards(4, 6);
+        }
+        spellingSession.index++;
+        renderSpellingPlay();
+      });
+    }
+
+    function renderSingleSpellingCard(targetEl, q, onDone) {
+      const targetWord = q.answer;
+      // 產生打亂的字母積木 (加上 2 個干擾字母讓挑戰更有趣)
+      const extraChars = "aeiourstln";
+      const pool = targetWord.split('');
+      for (let i = 0; i < 2; i++) {
+        pool.push(extraChars[Math.floor(Math.random() * extraChars.length)]);
+      }
+      const tiles = pool.map((ch, idx) => ({ id: idx, char: ch, used: false })).sort(() => Math.random() - 0.5);
+      let currentInput = []; // 存放 tile.id
+
+      function updateUI() {
+        const slotsHtml = targetWord.split('').map((_, idx) => {
+          const tileId = currentInput[idx];
+          const tileObj = tiles.find(t => t.id === tileId);
+          return `
+            <div onclick="removeSpellingTile(${idx})" class="w-12 h-14 sm:w-14 sm:h-16 rounded-2xl border-3 border-[#3D352E] flex items-center justify-center text-3xl font-black cursor-pointer ${tileObj ? 'bg-[#FFD166] text-[#3D352E] shadow-sm' : 'bg-gray-100 border-dashed text-gray-300'}" style="border-width: 3px;">
+              ${tileObj ? tileObj.char : ''}
+            </div>
+          `;
+        }).join('');
+
+        const tilesHtml = tiles.map(t => `
+          <button onclick="pickSpellingTile(${t.id})" ${t.used ? 'disabled' : ''} class="btn-storybook w-12 h-14 sm:w-14 sm:h-16 rounded-2xl font-black text-2xl sm:text-3xl ${t.used ? 'bg-gray-200 opacity-30' : 'bg-white hover:bg-amber-50'}">
+            ${t.char}
+          </button>
+        `).join('');
+
+        targetEl.innerHTML = `
+          <div id="spelling-box" class="card-storybook p-6 sm:p-8 text-center animate-pop">
+            <div class="text-sm font-bold text-orange-600 mb-1">中文意思：${q.wordObj.zh}</div>
+            <h3 class="text-xl font-black mb-4">聽發音，把字母積木依序拼出來！</h3>
+
+            <div class="flex justify-center gap-3 mb-5">
+              <button onclick="speakText('${targetWord}', 'en-US', 0.85)" class="btn-storybook bg-[#4EA8DE] text-white px-5 py-2.5 rounded-2xl font-black flex items-center gap-2">
+                <span>🔊</span> <span>聽單字</span>
+              </button>
+              <button onclick="showSpellingHint()" class="btn-storybook bg-[#FFF3B0] px-4 py-2.5 rounded-2xl font-black text-sm">
+                💡 提示音節
+              </button>
+            </div>
+
+            <div id="spelling-hint-box" class="text-sm font-bold text-purple-700 mb-3 hidden">
+              音節提示：${q.wordObj.syllables}（${q.wordObj.hint}）
+            </div>
+
+            <!-- 拼字答案格 -->
+            <div class="flex flex-wrap justify-center gap-2 mb-6">
+              ${slotsHtml}
+            </div>
+
+            <!-- 字母積木池 -->
+            <div class="flex flex-wrap justify-center gap-2.5 mb-6">
+              ${tilesHtml}
+            </div>
+
+            <!-- 控制按鈕 -->
+            <div class="flex justify-center gap-3">
+              <button onclick="clearSpellingInput()" class="btn-storybook bg-gray-200 px-5 py-3 rounded-2xl font-black text-base">
+                🔄 清除重拼
+              </button>
+              <button onclick="checkSpellingAnswer()" ${currentInput.length !== targetWord.length ? 'disabled' : ''} class="btn-storybook bg-[#06D6A0] px-7 py-3 rounded-2xl font-black text-lg">
+                ✅ 檢查答案
+              </button>
+            </div>
+
+            <div id="spelling-feedback" class="mt-4 font-black text-base min-h-[28px]"></div>
+          </div>
+        `;
+      }
+
+      window.pickSpellingTile = (tileId) => {
+        if (currentInput.length >= targetWord.length) return;
+        playClickSound();
+        const t = tiles.find(x => x.id === tileId);
+        if (t && !t.used) {
+          t.used = true;
+          currentInput.push(tileId);
+          updateUI();
+        }
+      };
+
+      window.removeSpellingTile = (slotIdx) => {
+        if (slotIdx >= currentInput.length) return;
+        playClickSound();
+        const removedId = currentInput.splice(slotIdx, 1)[0];
+        const t = tiles.find(x => x.id === removedId);
+        if (t) t.used = false;
+        updateUI();
+      };
+
+      window.clearSpellingInput = () => {
+        playClickSound();
+        currentInput = [];
+        tiles.forEach(t => t.used = false);
+        updateUI();
+      };
+
+      window.showSpellingHint = () => {
+        playClickSound();
+        document.getElementById('spelling-hint-box').classList.remove('hidden');
+      };
+
+      window.checkSpellingAnswer = () => {
+        const userWord = currentInput.map(id => tiles.find(t => t.id === id).char).join('');
+        const fb = document.getElementById('spelling-feedback');
+        if (userWord === targetWord) {
+          playCorrectSound(3);
+          speakText(targetWord, 'en-US', 0.9);
+          fb.innerHTML = `<span class="text-emerald-600">🎉 拼對了！就是 <b>${targetWord}</b>（${q.wordObj.zh}）！</span>`;
+          setTimeout(() => onDone(true), 1200);
+        } else {
+          playWrongSound();
+          document.getElementById('spelling-box').classList.add('animate-shake');
+          fb.innerHTML = `<span class="text-rose-600">❌ 拼成 "${userWord}" 了，正確是 <b>${targetWord}</b>！</span>`;
+          recordWrongMonster({
+            id: q.id,
+            type: 'spelling',
+            label: '英文拼字',
+            prompt: `中文「${q.wordObj.zh}」的英文怎麼拼？`,
+            answer: targetWord,
+            wordObj: q.wordObj
+          });
+          setTimeout(() => onDone(false), 1800);
+        }
+      };
+
+      updateUI();
+      setTimeout(() => speakText(targetWord, 'en-US', 0.85), 250);
+    }
+
+    /*************************************************************************
+     * 11. 模組五：國語形近字與多音字特攻隊
+     *************************************************************************/
+    function generateChineseQuestions(count) {
+      const list = [...appState.chineseQuestions].sort(() => Math.random() - 0.5);
+      return list.slice(0, Math.min(count, list.length)).map((item, idx) => ({
+        id: `zh_${item.answer}_${item.sentence.slice(0, 6)}`,
+        ...item,
+        shuffledOptions: [...item.options].sort(() => Math.random() - 0.5)
+      }));
+    }
+
+    let chineseSession = null;
+
+    function startChineseGame() {
+      playClickSound();
+      chineseSession = {
+        questions: generateChineseQuestions(6),
+        index: 0,
+        correctCount: 0
+      };
+      renderChinesePlay();
+    }
+
+    function renderChinesePlay() {
+      const container = document.getElementById('app-container');
+      if (chineseSession.index >= chineseSession.questions.length) {
+        const earned = chineseSession.correctCount * 4;
+        addRewards(earned, chineseSession.correctCount * 5);
+        playVictorySound();
+        launchConfetti();
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto card-storybook p-8 text-center animate-pop space-y-4">
+            <div class="text-6xl">🏮</div>
+            <h2 class="text-3xl font-black">國語特攻隊任務完成！</h2>
+            <p class="font-bold text-lg text-slate-600">
+              答對了 <span class="text-pink-600 font-black">${chineseSession.correctCount}</span> / ${chineseSession.questions.length} 題！
+            </p>
+            <div class="bg-amber-100 border-2 border-[#3D352E] rounded-2xl p-3 font-black text-2xl text-amber-700">
+              獲得 +${earned} 🪙 金幣
+            </div>
+            <div class="flex gap-3 justify-center pt-3">
+              <button onclick="startChineseGame()" class="btn-storybook bg-[#F15BB5] text-white px-5 py-3 rounded-2xl font-black">再挑戰一次</button>
+              <button onclick="goHome()" class="btn-storybook bg-[#FFD166] px-5 py-3 rounded-2xl font-black">回基地</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const q = chineseSession.questions[chineseSession.index];
+      container.innerHTML = `
+        <div class="max-w-xl mx-auto mb-3 flex justify-between font-black">
+          <span class="bg-pink-100 border-2 border-[#3D352E] px-3 py-1 rounded-full text-sm">🏮 國語特攻第 ${chineseSession.index + 1} / ${chineseSession.questions.length} 題</span>
+        </div>
+        <div id="chinese-card-slot"></div>
+      `;
+
+      renderSingleChineseCard(document.getElementById('chinese-card-slot'), q, (isCorrect) => {
+        if (isCorrect) {
+          chineseSession.correctCount++;
+          addRewards(3, 5);
+        }
+        chineseSession.index++;
+        renderChinesePlay();
+      });
+    }
+
+    function renderSingleChineseCard(targetEl, q, onDone) {
+      targetEl.innerHTML = `
+        <div id="chinese-box" class="max-w-xl mx-auto card-storybook p-6 sm:p-8 animate-pop">
+          <div class="text-sm font-black text-pink-600 mb-2 text-center">請選出最適合填入（　）裡的國字或注音：</div>
+          <div class="bg-[#FFF5F7] border-3 border-[#3D352E] rounded-3xl p-5 sm:p-6 mb-6 text-xl sm:text-2xl font-black leading-relaxed text-[#3D352E]" style="border: 3px solid #3D352E;">
+            ${q.sentence}
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            ${q.shuffledOptions.map(opt => `
+              <button onclick="handleChineseAnswer(this, '${opt}', '${q.answer}')" class="zh-opt-btn btn-storybook bg-white hover:bg-pink-50 py-4 rounded-2xl font-black text-2xl sm:text-3xl text-[#3D352E]">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="chinese-feedback" class="mt-5 hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 text-left space-y-2">
+          </div>
+        </div>
+      `;
+
+      window.handleChineseAnswer = (btn, chosen, correct) => {
+        const allBtns = targetEl.querySelectorAll('.zh-opt-btn');
+        allBtns.forEach(b => b.disabled = true);
+        const fb = document.getElementById('chinese-feedback');
+        fb.classList.remove('hidden');
+
+        // 自動用中文朗讀完整句子
+        if (q.speech) speakText(q.speech, 'zh-TW', 0.95);
+
+        if (chosen === correct) {
+          btn.classList.remove('bg-white');
+          btn.classList.add('bg-[#06D6A0]', 'text-white');
+          playCorrectSound(2);
+          fb.innerHTML = `
+            <div class="font-black text-emerald-700 text-lg">⭕ 答對了！答案是「${correct}」</div>
+            <div class="text-sm font-bold text-slate-700 leading-relaxed">${q.explanation}</div>
+            <div class="pt-2 text-right">
+              <button id="zh-next-btn" class="btn-storybook bg-[#06D6A0] px-5 py-2 rounded-xl font-black text-base">下一題 ➡️</button>
+            </div>
+          `;
+          document.getElementById('zh-next-btn').onclick = () => onDone(true);
+        } else {
+          btn.classList.remove('bg-white');
+          btn.classList.add('bg-rose-400', 'text-white');
+          document.getElementById('chinese-box').classList.add('animate-shake');
+          playWrongSound();
+          allBtns.forEach(b => {
+            if (b.textContent.trim() === correct) {
+              b.classList.remove('bg-white');
+              b.classList.add('bg-[#06D6A0]', 'text-white');
+            }
+          });
+          fb.innerHTML = `
+            <div class="font-black text-rose-600 text-lg">💡 正確答案是「${correct}」（已收進錯題怪獸球）</div>
+            <div class="text-sm font-bold text-slate-700 leading-relaxed">${q.explanation}</div>
+            <div class="pt-2 text-right">
+              <button id="zh-next-btn" class="btn-storybook bg-[#FFD166] px-5 py-2 rounded-xl font-black text-base">記住了，下一題 ➡️</button>
+            </div>
+          `;
+          recordWrongMonster({
+            id: q.id,
+            type: 'chinese',
+            label: '國語特攻',
+            prompt: q.sentence,
+            answer: q.answer,
+            options: q.shuffledOptions,
+            explanation: q.explanation,
+            speech: q.speech
+          });
+          document.getElementById('zh-next-btn').onclick = () => onDone(false);
+        }
+      };
+    }
+
+    /*************************************************************************
+     * 12. 模組六：錯題怪獸圖鑑 (連續答對 2 次即可淨化並獲得獎勵金幣)
+     *************************************************************************/
+    function renderMonsterDex(container) {
+      playClickSound();
+      const list = appState.wrongMonsters;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto card-storybook p-8 text-center animate-pop space-y-4">
+            <div class="text-7xl animate-float">✨</div>
+            <h2 class="text-3xl font-black">太神啦！圖鑑裡沒有錯題怪獸！</h2>
+            <p class="font-bold text-slate-600">所有錯題怪獸都被你淨化完畢了，繼續去闖關探險吧！</p>
+            <button onclick="goHome()" class="btn-storybook bg-[#FFD166] px-6 py-3 rounded-2xl font-black text-lg">
+              🏰 回到冒險基地
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const cardsHtml = list.map((m, idx) => `
+        <div class="card-storybook p-5 bg-white flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="bg-amber-200 border border-[#3D352E] text-xs font-black px-2.5 py-0.5 rounded-full">${m.label}</span>
+              <span class="text-xs font-black text-purple-700">淨化進度：${m.streak} / 2 次</span>
+            </div>
+            <div class="flex items-center gap-3 my-2">
+              <span class="text-4xl">👾</span>
+              <div class="font-black text-lg text-[#3D352E] leading-snug">${m.prompt}</div>
+            </div>
+          </div>
+          <button onclick="battleMonster(${idx})" class="btn-storybook bg-[#FF8C42] text-white py-2.5 rounded-2xl font-black text-base w-full">
+            ⚔️ 挑戰淨化這隻怪獸！
+          </button>
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="space-y-5 animate-pop">
+          <div class="card-storybook p-5 bg-[#FEF3C7] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-black">👾 錯題怪獸圖鑑（剩餘 ${list.length} 隻）</h2>
+              <p class="text-sm font-bold text-slate-700">每隻怪獸只要連續答對 2 次，就能成功淨化並獲得 +8 金幣！</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${cardsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function battleMonster(idx) {
+      playClickSound();
+      const m = appState.wrongMonsters[idx];
+      if (!m) return;
+      const container = document.getElementById('app-container');
+
+      // 針對拼字題或選擇題產生互動介面
+      if (m.type === 'spelling') {
+        container.innerHTML = `<div id="monster-battle-slot"></div>`;
+        renderSingleSpellingCard(document.getElementById('monster-battle-slot'), {
+          answer: m.answer,
+          wordObj: m.wordObj
+        }, (isCorrect) => handleMonsterBattleResult(idx, isCorrect));
+        return;
+      }
+
+      const opts = m.options || [m.answer];
+      container.innerHTML = `
+        <div class="max-w-xl mx-auto card-storybook p-6 sm:p-8 text-center animate-pop">
+          <div class="text-5xl mb-2 animate-bounce">👾</div>
+          <div class="inline-block bg-rose-100 text-rose-700 font-black text-xs px-3 py-1 rounded-full mb-3">
+            野生錯題怪獸出現！（目前淨化進度：${m.streak}/2）
+          </div>
+          <h3 class="text-2xl font-black mb-4">${m.prompt}</h3>
+          ${m.speechWord ? `
+            <button onclick="speakText('${m.speechWord}', 'en-US', 0.85)" class="btn-storybook bg-[#9B5DE5] text-white px-5 py-2 rounded-2xl font-black mb-5">
+              🔊 聽發音提示
+            </button>
+          ` : ''}
+          <div class="grid grid-cols-2 gap-3.5">
+            ${opts.map(opt => `
+              <button onclick="checkMonsterChoice(this, '${opt}', '${m.answer}', ${idx})" class="m-opt-btn btn-storybook bg-white hover:bg-amber-50 py-4 rounded-2xl font-black text-2xl">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+          <div id="monster-fb" class="mt-4 font-black text-lg"></div>
+        </div>
+      `;
+    }
+
+    window.checkMonsterChoice = (btn, chosen, correct, idx) => {
+      const all = document.querySelectorAll('.m-opt-btn');
+      all.forEach(b => b.disabled = true);
+      const isCorrect = chosen === correct;
+      if (isCorrect) {
+        btn.classList.add('bg-[#06D6A0]', 'text-white');
+        playCorrectSound(3);
+      } else {
+        btn.classList.add('bg-rose-400', 'text-white');
+        playWrongSound();
+      }
+      setTimeout(() => handleMonsterBattleResult(idx, isCorrect), 1000);
+    };
+
+    function handleMonsterBattleResult(idx, isCorrect) {
+      const m = appState.wrongMonsters[idx];
+      if (!m) return renderMonsterDex(document.getElementById('app-container'));
+
+      if (isCorrect) {
+        m.streak += 1;
+        if (m.streak >= 2) {
+          appState.wrongMonsters.splice(idx, 1);
+          addRewards(8, 15);
+          playVictorySound();
+          launchConfetti();
+          showToast("✨ 怪獸淨化成功！獲得 +8 🪙 金幣！");
+        } else {
+          showToast("⚔️ 命中怪獸！再答對 1 次就能淨化牠！");
+        }
+      } else {
+        m.streak = 0;
+        showToast("💦 怪獸逃跑了，淨化進度歸零，下次再戰！");
+      }
+      saveState();
+      renderMonsterDex(document.getElementById('app-container'));
+    }
+
+    /*************************************************************************
+     * 13. 模組七：金幣福利社 (兌換現實獎勵券與憑證)
+     *************************************************************************/
+    function renderRewardShop(container) {
+      playClickSound();
+      const rewardsHtml = appState.rewards.map(r => {
+        const canAfford = appState.coins >= r.cost;
+        return `
+          <div class="card-storybook p-5 bg-white flex flex-col justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="text-5xl bg-amber-50 p-3 rounded-2xl border-2 border-[#3D352E]">${r.icon}</div>
+              <div>
+                <h3 class="text-xl font-black text-[#3D352E]">${r.title}</h3>
+                <div class="text-amber-600 font-black text-lg mt-1">需要 ${r.cost} 🪙 金幣</div>
+              </div>
+            </div>
+            <button onclick="redeemReward('${r.id}')" ${!canAfford ? 'disabled' : ''} class="btn-storybook w-full py-3 rounded-2xl font-black text-lg ${canAfford ? 'bg-[#FFD166] hover:bg-[#FFC43D] text-[#3D352E]' : 'bg-gray-200 text-gray-500'}">
+              ${canAfford ? '🎟️ 立即兌換獎勵券' : `還差 ${r.cost - appState.coins} 🪙 金幣`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const historyHtml = appState.redeemHistory.slice(0, 5).map(h => `
+        <div class="flex items-center justify-between text-sm bg-white p-3 rounded-xl border border-amber-200">
+          <span class="font-bold">${h.icon} ${h.title}</span>
+          <span class="text-xs text-gray-500">${h.time}</span>
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="space-y-6 animate-pop">
+          <div class="card-storybook p-6 bg-gradient-to-r from-[#FFF3B0] to-[#FFD166] flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-black">🎁 冒險家金幣福利社</h2>
+              <p class="font-bold text-amber-900 mt-1">努力闖關賺金幣，兌換現實生活中的超棒獎勵！</p>
+            </div>
+            <div class="bg-white border-3 border-[#3D352E] px-5 py-3 rounded-2xl text-center" style="border: 3px solid #3D352E;">
+              <div class="text-xs font-bold text-gray-500">目前擁有金幣</div>
+              <div class="text-3xl font-black text-amber-600">🪙 ${appState.coins}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${rewardsHtml}
+          </div>
+
+          ${appState.redeemHistory.length > 0 ? `
+            <div class="card-storybook p-5 bg-[#FFFDF7]">
+              <h3 class="font-black text-lg mb-3">📜 最近兌換紀錄</h3>
+              <div class="space-y-2">${historyHtml}</div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function redeemReward(rewardId) {
+      const item = appState.rewards.find(r => r.id === rewardId);
+      if (!item || appState.coins < item.cost) return;
+
+      appState.coins -= item.cost;
+      const now = new Date();
+      const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const code = `ADV-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      appState.redeemHistory.unshift({
+        icon: item.icon,
+        title: item.title,
+        time: timeStr,
+        code
+      });
+      saveState();
+      playVictorySound();
+      launchConfetti();
+
+      // 顯示憑證視窗
+      document.getElementById('voucher-title').textContent = `${item.icon} ${item.title}`;
+      document.getElementById('voucher-lv').textContent = Math.floor(appState.exp / 100) + 1;
+      document.getElementById('voucher-time').textContent = timeStr;
+      document.getElementById('voucher-code').textContent = code;
+      document.getElementById('voucher-modal').classList.remove('hidden');
+
+      renderRewardShop(document.getElementById('app-container'));
+    }
+
+    function closeVoucherModal() {
+      playClickSound();
+      document.getElementById('voucher-modal').classList.add('hidden');
+    }
+
+    /*************************************************************************
+     * 14. 家長專屬管理後台 (算式密碼鎖 + 題庫擴充 + 獎勵設定 + JSON 備份)
+     *************************************************************************/
+    let parentLockAns = 0;
+
+    function openParentLock() {
+      playClickSound();
+      const a = Math.floor(Math.random() * 15) + 12;
+      const b = Math.floor(Math.random() * 9) + 6;
+      parentLockAns = a + b;
+
+      const modal = document.getElementById('parent-modal');
+      const body = document.getElementById('parent-modal-body');
+      modal.classList.remove('hidden');
+
+      body.innerHTML = `
+        <div class="text-center py-6 space-y-4">
+          <div class="text-5xl">🔒</div>
+          <h3 class="text-2xl font-black">家長專屬後台驗證</h3>
+          <p class="text-sm font-bold text-gray-600">請輸入下方算式的答案以進入管理後台：</p>
+          <div class="text-3xl font-black text-indigo-700 bg-indigo-50 py-3 px-6 rounded-2xl inline-block border-2 border-indigo-200">
+            ${a} + ${b} = ?
+          </div>
+          <div class="max-w-xs mx-auto flex gap-2">
+            <input id="parent-pin-input" type="number" inputmode="numeric" placeholder="輸入答案" class="w-full border-3 border-[#3D352E] rounded-2xl px-4 py-3 text-center text-2xl font-black" style="border-width: 3px;">
+            <button onclick="verifyParentLock()" class="btn-storybook bg-[#06D6A0] px-6 py-3 rounded-2xl font-black text-lg whitespace-nowrap">進入</button>
+          </div>
+          <div id="parent-lock-err" class="text-rose-600 font-bold text-sm"></div>
+        </div>
+      `;
+      setTimeout(() => document.getElementById('parent-pin-input')?.focus(), 100);
+    }
+
+    function verifyParentLock() {
+      const val = Number(document.getElementById('parent-pin-input').value);
+      if (val === parentLockAns) {
+        playCorrectSound(2);
+        renderParentDashboard('words');
+      } else {
+        playWrongSound();
+        document.getElementById('parent-lock-err').textContent = "答案不正確喔，請再算一次！";
+      }
+    }
+
+    function closeParentModal() {
+      playClickSound();
+      document.getElementById('parent-modal').classList.add('hidden');
+      if (currentView === 'home') renderHome(document.getElementById('app-container'));
+    }
+
+    function renderParentDashboard(tab = 'words') {
+      const body = document.getElementById('parent-modal-body');
+      const tabsHtml = `
+        <h3 class="text-2xl font-black mb-4 flex items-center gap-2"><span>🛠️</span> <span>家長專屬題庫與獎勵後台</span></h3>
+        <div class="flex flex-wrap gap-2 mb-5 border-b-2 border-gray-200 pb-3">
+          <button onclick="renderParentDashboard('words')" class="px-3.5 py-2 rounded-xl font-black text-sm ${tab === 'words' ? 'bg-[#3D352E] text-white' : 'bg-gray-100'}">🔤 英文單字庫 (${appState.englishWords.length})</button>
+          <button onclick="renderParentDashboard('chinese')" class="px-3.5 py-2 rounded-xl font-black text-sm ${tab === 'chinese' ? 'bg-[#3D352E] text-white' : 'bg-gray-100'}">🏮 國語題庫 (${appState.chineseQuestions.length})</button>
+          <button onclick="renderParentDashboard('rewards')" class="px-3.5 py-2 rounded-xl font-black text-sm ${tab === 'rewards' ? 'bg-[#3D352E] text-white' : 'bg-gray-100'}">🎁 福利社獎勵 (${appState.rewards.length})</button>
+          <button onclick="renderParentDashboard('backup')" class="px-3.5 py-2 rounded-xl font-black text-sm ${tab === 'backup' ? 'bg-[#3D352E] text-white' : 'bg-gray-100'}">💾 備份與金幣調整</button>
+        </div>
+        <div id="parent-tab-content"></div>
+      `;
+      body.innerHTML = tabsHtml;
+      const content = document.getElementById('parent-tab-content');
+
+      if (tab === 'words') {
+        content.innerHTML = `
+          <div class="bg-emerald-50 p-4 rounded-2xl border-2 border-emerald-300 mb-4 space-y-2.5">
+            <div class="font-black text-sm text-emerald-900">➕ 新增每週英文單字（自動同步至聽力與拼字關卡）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="new-en-word" type="text" placeholder="英文單字 (如: pencil)" class="border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+              <input id="new-en-zh" type="text" placeholder="中文意思 (如: 鉛筆)" class="border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+              <input id="new-en-tag" type="text" placeholder="發音規則標籤 (如: Soft c)" class="border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+              <input id="new-en-syl" type="text" placeholder="音節拆解 (如: pen-cil)" class="border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+            </div>
+            <input id="new-en-sen" type="text" placeholder="英文例句 (選填)" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+            <button onclick="parentAddWord()" class="btn-storybook bg-[#06D6A0] px-5 py-2 rounded-xl font-black text-sm">確認新增單字</button>
+          </div>
+          <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+            ${appState.englishWords.map((w, i) => `
+              <div class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-gray-200">
+                <div>
+                  <span class="font-black text-base">${w.word}</span>
+                  <span class="text-sm text-gray-600 ml-2">${w.zh}</span>
+                  <span class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full ml-1">${w.phonicsTag}</span>
+                </div>
+                <button onclick="parentDeleteWord(${i})" class="text-rose-500 font-black text-sm px-2 py-1 hover:bg-rose-50 rounded-lg">刪除</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (tab === 'chinese') {
+        content.innerHTML = `
+          <div class="bg-pink-50 p-4 rounded-2xl border-2 border-pink-300 mb-4 space-y-2.5">
+            <div class="font-black text-sm text-pink-900">➕ 新增國語形近字／多音字題目</div>
+            <input id="new-zh-sen" type="text" placeholder="題目句子，空格請用（ ）表示" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="new-zh-ans" type="text" placeholder="正確答案 (如: 晴)" class="border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+              <input id="new-zh-opts" type="text" placeholder="四個選項用逗號隔開 (如: 晴,睛,請,清)" class="border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+            </div>
+            <input id="new-zh-exp" type="text" placeholder="詞語解析說明" class="w-full border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+            <button onclick="parentAddChinese()" class="btn-storybook bg-[#F15BB5] text-white px-5 py-2 rounded-xl font-black text-sm">確認新增國語題</button>
+          </div>
+          <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+            ${appState.chineseQuestions.map((q, i) => `
+              <div class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-gray-200 gap-2">
+                <div class="text-sm font-bold truncate">${q.sentence} <span class="text-emerald-600">[${q.answer}]</span></div>
+                <button onclick="parentDeleteChinese(${i})" class="text-rose-500 font-black text-sm px-2 py-1 shrink-0">刪除</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (tab === 'rewards') {
+        content.innerHTML = `
+          <div class="bg-amber-50 p-4 rounded-2xl border-2 border-amber-300 mb-4 space-y-2.5">
+            <div class="font-black text-sm text-amber-900">➕ 新增現實獎勵券</div>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="new-rw-icon" type="text" value="🎁" placeholder="圖示 Emoji" class="border-2 border-gray-300 rounded-xl px-3 py-2 font-bold text-center">
+              <input id="new-rw-title" type="text" placeholder="獎勵名稱 (如: 買一本漫畫)" class="col-span-2 border-2 border-gray-300 rounded-xl px-3 py-2 font-bold">
+            </div>
+            <div class="flex gap-2">
+              <input id="new-rw-cost" type="number" placeholder="所需金幣 (如: 50)" class="border-2 border-gray-300 rounded-xl px-3 py-2 font-bold w-40">
+              <button onclick="parentAddReward()" class="btn-storybook bg-[#FFD166] px-5 py-2 rounded-xl font-black text-sm">新增獎勵</button>
+            </div>
+          </div>
+          <div class="space-y-2 max-h-64 overflow-y-auto">
+            ${appState.rewards.map((r, i) => `
+              <div class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-gray-200">
+                <span class="font-bold">${r.icon} ${r.title} <span class="text-amber-600 font-black">(${r.cost} 🪙)</span></span>
+                <button onclick="parentDeleteReward(${i})" class="text-rose-500 font-black text-sm px-2 py-1">刪除</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (tab === 'backup') {
+        content.innerHTML = `
+          <div class="space-y-4">
+            <div class="bg-sky-50 p-4 rounded-2xl border-2 border-sky-300 flex items-center justify-between">
+              <div>
+                <div class="font-black text-base">🪙 鼓勵金幣調整（目前：${appState.coins}）</div>
+                <div class="text-xs text-gray-600 font-bold">孩子平時表現好，爸媽可直接手動加金幣！</div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="parentAdjustCoins(10)" class="btn-storybook bg-[#06D6A0] px-3 py-2 rounded-xl font-black text-sm">+10 🪙</button>
+                <button onclick="parentAdjustCoins(-10)" class="btn-storybook bg-rose-200 px-3 py-2 rounded-xl font-black text-sm">-10 🪙</button>
+              </div>
+            </div>
+
+            <div class="bg-gray-50 p-4 rounded-2xl border-2 border-gray-300 space-y-2">
+              <div class="font-black text-sm">💾 匯出 / 匯入 JSON 備份碼（跨 iPad / 電腦同步）</div>
+              <textarea id="json-backup-area" rows="4" class="w-full border-2 border-gray-300 rounded-xl p-2 text-xs font-mono" placeholder="點擊下方「產生備份碼」可複製存檔；或貼上備份碼後點擊「還原存檔」。"></textarea>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportBackupJson()" class="btn-storybook bg-[#4EA8DE] text-white px-4 py-2 rounded-xl font-black text-sm">📤 產生並複製備份碼</button>
+                <button onclick="importBackupJson()" class="btn-storybook bg-[#FFD166] px-4 py-2 rounded-xl font-black text-sm">📥 還原貼上的備份碼</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function parentAddWord() {
+      const word = document.getElementById('new-en-word').value.trim().toLowerCase();
+      const zh = document.getElementById('new-en-zh').value.trim();
+      const phonicsTag = document.getElementById('new-en-tag').value.trim() || "核心單字";
+      const syllables = document.getElementById('new-en-syl').value.trim() || word;
+      const sentence = document.getElementById('new-en-sen').value.trim() || `I know the word ${word}.`;
+
+      if (!word || !zh) return showToast("⚠️ 請至少填寫英文單字與中文意思！");
+      appState.englishWords.unshift({
+        word, syllables, phonicsTag,
+        hint: `重點單字：${syllables}`,
+        zh, sentence
+      });
+      saveState();
+      showToast(`✅ 已新增單字「${word}」！`);
+      renderParentDashboard('words');
+    }
+
+    function parentDeleteWord(idx) {
+      if (appState.englishWords.length <= 4) return showToast("⚠️ 至少需要保留 4 個單字才能進行遊戲喔！");
+      appState.englishWords.splice(idx, 1);
+      saveState();
+      renderParentDashboard('words');
+    }
+
+    function parentAddChinese() {
+      const sentence = document.getElementById('new-zh-sen').value.trim();
+      const answer = document.getElementById('new-zh-ans').value.trim();
+      const optsRaw = document.getElementById('new-zh-opts').value.trim();
+      const explanation = document.getElementById('new-zh-exp').value.trim() || `正確答案是「${answer}」。`;
+
+      const options = optsRaw.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+      if (!sentence || !answer || options.length < 2) {
+        return showToast("⚠️ 請填寫完整句子、答案與至少 2 個選項！");
+      }
+      if (!options.includes(answer)) options.push(answer);
+
+      appState.chineseQuestions.unshift({
+        sentence, options, answer, explanation,
+        speech: sentence.replace(/（\s*）/g, answer)
+      });
+      saveState();
+      showToast("✅ 已新增國語題目！");
+      renderParentDashboard('chinese');
+    }
+
+    function parentDeleteChinese(idx) {
+      if (appState.chineseQuestions.length <= 3) return showToast("⚠️ 至少需要保留 3 題國語題目喔！");
+      appState.chineseQuestions.splice(idx, 1);
+      saveState();
+      renderParentDashboard('chinese');
+    }
+
+    function parentAddReward() {
+      const icon = document.getElementById('new-rw-icon').value.trim() || "🎁";
+      const title = document.getElementById('new-rw-title').value.trim();
+      const cost = Number(document.getElementById('new-rw-cost').value);
+      if (!title || !cost || cost <= 0) return showToast("⚠️ 請填寫獎勵名稱與有效金幣數量！");
+
+      appState.rewards.push({
+        id: 'rw_' + Date.now(),
+        icon, title, cost
+      });
+      saveState();
+      showToast(`✅ 已新增獎勵「${title}」！`);
+      renderParentDashboard('rewards');
+    }
+
+    function parentDeleteReward(idx) {
+      appState.rewards.splice(idx, 1);
+      saveState();
+      renderParentDashboard('rewards');
+    }
+
+    function parentAdjustCoins(delta) {
+      appState.coins = Math.max(0, appState.coins + delta);
+      saveState();
+      renderParentDashboard('backup');
+      showToast(delta > 0 ? `🪙 已幫孩子增加 ${delta} 金幣！` : `🪙 已扣除 ${Math.abs(delta)} 金幣`);
+    }
+
+    function exportBackupJson() {
+      const area = document.getElementById('json-backup-area');
+      area.value = JSON.stringify(appState);
+      area.select();
+      try {
+        document.execCommand('copy');
+        showToast("📋 備份碼已產生並複製到剪貼簿！");
+      } catch (e) {
+        showToast("📋 備份碼已產生在文字框內，請手動複製！");
+      }
+    }
+
+    function importBackupJson() {
+      const raw = document.getElementById('json-backup-area').value.trim();
+      if (!raw) return showToast("⚠️ 請先貼上 JSON 備份碼！");
+      try {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.coins !== 'number' || !Array.isArray(parsed.englishWords)) {
+          throw new Error("格式不符");
+        }
+        appState = { ...JSON.parse(JSON.stringify(DEFAULT_DATA)), ...parsed };
+        saveState();
+        showToast("🎉 存檔還原成功！");
+        renderParentDashboard('backup');
+      } catch (e) {
+        showToast("❌ 備份碼格式錯誤，請確認是否有完整複製！");
+      }
+    }
+
+    /*************************************************************************
+     * 15. 初始化啟動
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      updateTopBar();
+      renderHome(document.getElementById('app-container'));
+    });
+  </script>
+</body>
+</html>
